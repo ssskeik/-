@@ -1,1 +1,168 @@
+#include <iostream>
+#include <iomanip>
+#include <string>
+#include <sstream>
+#include <cmath>
+
+using namespace std;
+
+// ---------- константы задачи ----------
+const double EPS = 1e-9;            // допуск при сравнении вещественных чисел
+const double MAX_SIDE = 1000000.0;  // максимальная допустимая длина стороны
+
+// ---------- вспомогательные функции ----------
+
+// сравнение вещественных чисел с учётом погрешности
+bool equalReal(double x, double y)
+{
+    double m = (fabs(x) > fabs(y)) ? fabs(x) : fabs(y);
+    return fabs(x - y) <= EPS * (m + 1.0);
+}
+
+// разбор введённой строки на три числа
+bool parseSides(const string& line, double& a, double& b, double& c,
+                string& error)
+{
+    stringstream stream(line);
+    a = 0.0; b = 0.0; c = 0.0;
+
+    stream >> a;
+    if (stream.fail())
+    {
+        error = "Ошибка: строка пуста или не является числом.";
+        return false;
+    }
+    stream >> b;
+    if (stream.fail())
+    {
+        error = "Ошибка: второе значение не является числом.";
+        return false;
+    }
+    stream >> c;
+    if (stream.fail())
+    {
+        error = "Ошибка: третье значение не является числом.";
+        return false;
+    }
+    string extra;
+    if (stream >> extra)
+    {
+        error = "Ошибка: после третьего числа есть лишние символы.";
+        return false;
+    }
+    return true;
+}
+
+// проверка диапазона сторон
+bool checkRange(double a, double b, double c, string& error)
+{
+    if (a <= 0.0 || b <= 0.0 || c <= 0.0)
+    {
+        error = "Ошибка: длины сторон должны быть положительными числами.";
+        return false;
+    }
+    if (a > MAX_SIDE || b > MAX_SIDE || c > MAX_SIDE)
+    {
+        error = "Ошибка: длина стороны не должна превышать 1000000.";
+        return false;
+    }
+    return true;
+}
+
+// проверка существования треугольника (неравенство треугольника)
+bool isTriangle(double a, double b, double c)
+{
+    return a + b > c + EPS &&
+           a + c > b + EPS &&
+           b + c > a + EPS;
+}
+
+// классификация по сторонам
+string classifyBySides(double a, double b, double c)
+{
+    if (equalReal(a, b) && equalReal(b, c))
+        return "равносторонний";
+    if (equalReal(a, b) || equalReal(b, c) || equalReal(a, c))
+        return "равнобедренный";
+    return "разносторонний";
+}
+
+// классификация по углам (через теорему Пифагора для наибольшей стороны)
+string classifyByAngles(double a, double b, double c)
+{
+    double mx = a;
+    if (b > mx) mx = b;
+    if (c > mx) mx = c;
+    // сумма квадратов двух меньших
+    double sum2 = a * a + b * b + c * c - mx * mx;
+    double diff = sum2 - mx * mx;
+
+    if (equalReal(sum2, mx * mx) ||
+        fabs(diff) <= EPS * (sum2 + mx * mx + 1.0))
+        return "прямоугольный";
+    if (diff < 0.0)
+        return "тупоугольный";
+    return "остроугольный";
+}
+
+// вычисление площади по формуле Герона
+double triangleArea(double a, double b, double c)
+{
+    double p = (a + b + c) / 2.0; // полупериметр
+    return sqrt(p * (p - a) * (p - b) * (p - c));
+}
+
+// ---------- главная функция ----------
+int main()
+{
+    cout << "=== Классификатор треугольников ===" << endl;
+    cout << "Введите три стороны через пробел, q - выход." << endl;
+
+    string line;
+    while (true)
+    {
+        cout << endl << "Стороны a b c: ";
+        if (!getline(cin, line))
+        {
+            cout << endl << "Ввод завершён. Работа программы окончена."
+                 << endl;
+            break;
+        }
+        if (line == "q" || line == "Q")
+        {
+            cout << "Работа программы окончена." << endl;
+            break;
+        }
+
+        double a = 0.0, b = 0.0, c = 0.0;
+        string error;
+
+        if (!parseSides(line, a, b, c, error))
+        {
+            cout << error << " Повторите ввод." << endl;
+            continue;
+        }
+        if (!checkRange(a, b, c, error))
+        {
+            cout << error << " Повторите ввод." << endl;
+            continue;
+        }
+        if (!isTriangle(a, b, c))
+        {
+            cout << "Треугольник с такими сторонами не существует. "
+                    "Повторите ввод." << endl;
+            continue;
+        }
+
+        double per = a + b + c;
+        double area = triangleArea(a, b, c);
+
+        cout << "Вид по сторонам: " << classifyBySides(a, b, c) << endl;
+        cout << "Вид по углам:    " << classifyByAngles(a, b, c) << endl;
+        cout << "Периметр:        " << fixed << setprecision(3)
+             << per << endl;
+        cout << "Площадь:         " << area << endl;
+    }
+    return 0;
+}
 
