@@ -14,7 +14,6 @@ using namespace std;
 
 // ---------- константы задачи ----------
 const double EPS = 1e-9;            // допуск при сравнении вещественных чисел
-const double MAX_SIDE = 1000000.0;  // максимальная допустимая длина стороны
 
 // ---------- вспомогательные функции ----------
 
@@ -62,14 +61,14 @@ bool parseSides(const string& line, double& a, double& b, double& c,
 // проверка диапазона сторон
 bool checkRange(double a, double b, double c, string& error)
 {
+    if (!isfinite(a) || !isfinite(b) || !isfinite(c))
+    {
+        error = "Ошибка: стороны должны быть конечными числами.";
+        return false;
+    }
     if (a <= 0.0 || b <= 0.0 || c <= 0.0)
     {
         error = "Ошибка: длины сторон должны быть положительными числами.";
-        return false;
-    }
-    if (a > MAX_SIDE || b > MAX_SIDE || c > MAX_SIDE)
-    {
-        error = "Ошибка: длина стороны не должна превышать 1000000.";
         return false;
     }
     return true;
@@ -115,7 +114,9 @@ string classifyByAngles(double a, double b, double c)
 double triangleArea(double a, double b, double c)
 {
     double p = (a + b + c) / 2.0; // полупериметр
-    return sqrt(p * (p - a) * (p - b) * (p - c));
+    double v = p * (p - a) * (p - b) * (p - c);
+    if (v < 0.0) v = 0.0;
+    return sqrt(v);
 }
 
 // ---------- главная функция ----------
@@ -182,6 +183,13 @@ int main()
 
         double per = a + b + c;
         double area = triangleArea(a, b, c);
+
+        if (!isfinite(per) || !isfinite(area))
+        {
+            cout << "Ошибка: результат вычислений выходит за пределы "
+                "представимых чисел." << endl;
+            continue;
+        }
 
         cout << "Вид по сторонам: " << classifyBySides(a, b, c) << endl;
         cout << "Вид по углам:    " << classifyByAngles(a, b, c) << endl;
