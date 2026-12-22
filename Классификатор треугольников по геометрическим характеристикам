@@ -4,6 +4,12 @@
 #include <sstream>
 #include <cmath>
 
+// *** для настройки консоли Windows ***
+#ifdef _WIN32
+#include <windows.h>
+#endif
+#include <clocale>
+
 using namespace std;
 
 // ---------- константы задачи ----------
@@ -21,7 +27,7 @@ bool equalReal(double x, double y)
 
 // разбор введённой строки на три числа
 bool parseSides(const string& line, double& a, double& b, double& c,
-                string& error)
+    string& error)
 {
     stringstream stream(line);
     a = 0.0; b = 0.0; c = 0.0;
@@ -73,8 +79,8 @@ bool checkRange(double a, double b, double c, string& error)
 bool isTriangle(double a, double b, double c)
 {
     return a + b > c + EPS &&
-           a + c > b + EPS &&
-           b + c > a + EPS;
+        a + c > b + EPS &&
+        b + c > a + EPS;
 }
 
 // классификация по сторонам
@@ -115,6 +121,13 @@ double triangleArea(double a, double b, double c)
 // ---------- главная функция ----------
 int main()
 {
+    // *** настройка чтения русского в консоли ***
+#ifdef _WIN32
+    SetConsoleCP(1251);        // ввод в кодировке Windows-1251
+    SetConsoleOutputCP(1251);  // вывод в кодировке Windows-1251
+#endif
+    setlocale(LC_ALL, "Russian");
+
     cout << "=== Классификатор треугольников ===" << endl;
     cout << "Введите три стороны через пробел, q - выход." << endl;
 
@@ -125,10 +138,23 @@ int main()
         if (!getline(cin, line))
         {
             cout << endl << "Ввод завершён. Работа программы окончена."
-                 << endl;
+                << endl;
             break;
         }
-        if (line == "q" || line == "Q")
+
+        // *** очистка строки от \r и BOM ***
+        if (!line.empty() && line.back() == '\r')
+            line.pop_back();
+        if (line.size() >= 3 &&
+            (unsigned char)line[0] == 0xEF &&
+            (unsigned char)line[1] == 0xBB &&
+            (unsigned char)line[2] == 0xBF)
+            line.erase(0, 3);
+
+        // *** выход по q/Q, а также по русским «й»/«Й» и «выход» ***
+        if (line == "q" || line == "Q" ||
+            line == "й" || line == "Й" ||
+            line == "выход" || line == "Выход")
         {
             cout << "Работа программы окончена." << endl;
             break;
@@ -150,7 +176,7 @@ int main()
         if (!isTriangle(a, b, c))
         {
             cout << "Треугольник с такими сторонами не существует. "
-                    "Повторите ввод." << endl;
+                "Повторите ввод." << endl;
             continue;
         }
 
@@ -160,9 +186,8 @@ int main()
         cout << "Вид по сторонам: " << classifyBySides(a, b, c) << endl;
         cout << "Вид по углам:    " << classifyByAngles(a, b, c) << endl;
         cout << "Периметр:        " << fixed << setprecision(3)
-             << per << endl;
+            << per << endl;
         cout << "Площадь:         " << area << endl;
     }
     return 0;
 }
-
